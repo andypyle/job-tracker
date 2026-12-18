@@ -24,8 +24,11 @@ async def open_pool() -> None:
     if _pool is None:
         _pool = await asyncpg.create_pool(
             get_settings().DATABASE_URL,
-            min_size=1,
+            # No connection held while idle, and idle ones close after a minute, so Neon's compute
+            # (and a Railway service with Serverless on) can scale to zero between requests
+            min_size=0,
             max_size=10,
+            max_inactive_connection_lifetime=60,
             # Neon's pooler runs PgBouncer in transaction mode, which can't keep prepared statements
             statement_cache_size=0,
             init=_init_connection,
